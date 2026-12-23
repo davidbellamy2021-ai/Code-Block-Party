@@ -1,4 +1,4 @@
-// GDELT provider adapter v0.1 — no UI or provider-specific rendering.
+// GDELT provider adapter v0.2 — no UI or provider-specific rendering.
 const ENDPOINT = 'https://api.gdeltproject.org/api/v2/doc/doc';
 export function buildQuery(query, {maxRecords=50, timespan='24h'}={}) {
   if(typeof query !== 'string' || !query.trim()) throw new TypeError('Query required');
@@ -41,7 +41,12 @@ export function fetchArticles(query, options={}) {
     const timer=setTimeout(()=>controller.abort(),20000);
     try {
       const response=await fetch(url,{signal:controller.signal});
-      if(!response.ok) throw new Error('GDELT HTTP '+response.status);
+      if(!response.ok) {
+        const error=new Error('GDELT HTTP '+response.status);
+        error.status=response.status;
+        error.retryAfter=response.headers?.get('retry-after')??null;
+        throw error;
+      }
       const payload=await response.json();
       return normalizeArticles(payload);
     } finally {clearTimeout(timer);}
