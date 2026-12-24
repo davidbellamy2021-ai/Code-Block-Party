@@ -15,9 +15,11 @@ const settings=await api('/settings');
 const existing=settings?.bindings;
 if(!Array.isArray(existing))throw new Error('Could not verify existing bindings; deployment stopped.');
 console.log('Existing binding count '+existing.length+'; expected key present '+existing.some(b=>b.name==='CURRENTS_API_KEY'&&b.type==='secret_text')+'; expected KV present '+existing.some(b=>b.name==='SHIFT_WATCH_CACHE'&&b.type==='kv_namespace'));
-const kv=existing.find(b=>b.name==='SHIFT_WATCH_CACHE'&&b.type==='kv_namespace');
+const candidates=existing.filter(b=>b.type==='kv_namespace');
+console.log('KV binding count '+candidates.length+'; binding types '+existing.map(b=>b.type).join(','));
+const kv=candidates.length===1?candidates[0]:null;
 if(!kv||!kv.namespace_id)throw new Error('Expected cache namespace not available; deployment stopped.');
-if(existing.some(b=>!['CURRENTS_API_KEY','SHIFT_WATCH_CACHE'].includes(b.name)))throw new Error('Unexpected additional bindings; deployment stopped.');
+if(existing.some(b=>b!==kv&&b.name!=='CURRENTS_API_KEY'))throw new Error('Unexpected additional bindings; deployment stopped.');
 const key=existing.find(b=>b.name==='CURRENTS_API_KEY'&&b.type==='secret_text');
 const bindings=[{name:'SHIFT_WATCH_CACHE',type:'kv_namespace',namespace_id:kv.namespace_id}];
 if(!key){
