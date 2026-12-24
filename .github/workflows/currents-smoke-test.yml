@@ -1,0 +1,58 @@
+name: Currents API smoke test
+on:
+  push:
+    branches: [feature/currents-smoke-test]
+    paths: ['.github/workflows/currents-smoke-test.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
+    steps:
+      - name: Fetch five recent English headlines (one request)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, http.client, sys
+          from urllib.parse import urlsplit
+          key = os.environ.get("CURRENTS_API_KEY", "")
+          if not key:
+              sys.exit("FAIL: repository secret CURRENTS_API_KEY is missing or inaccessible.")
+          connection = http.client.HTTPSConnection("api.currentsapi.services", 443, timeout=20)
+          try:
+              connection.request("GET", "/v1/latest-news?language=en&page_size=5", headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
+              res = connection.getresponse()
+              print("HTTP", res.status)
+              if res.status != 200:
+                  sys.exit("FAIL: API returned a non-200 response.")
+              data = json.loads(res.read(1000000))
+              rows = data.get("news") if isinstance(data, dict) else None
+              if not isinstance(rows, list):
+                  sys.exit("FAIL: expected a news array.")
+              valid = []
+              for row in rows:
+                  if not isinstance(row, dict): continue
+                  url = row.get("url")
+                  title = row.get("title")
+                  try:
+                      u = urlsplit(url) if isinstance(url, str) else None
+                      if u and u.scheme in ("https", "http") and u.hostname and isinstance(title, str) and title.strip():
+                          valid.append(u.hostname)
+                  except (ValueError, TypeError):
+                      pass
+              print("News records:", len(rows))
+              print("Usable title + publisher-link pairs:", len(valid))
+              print("Distinct publisher domains:", len(set(valid)))
+              if not valid:
+                  sys.exit("FAIL: no usable headline links returned.")
+              print("PASS: authenticated live retrieval.")
+          except (TimeoutError, OSError) as e:
+              sys.exit("FAIL: connection error (" + type(e).__name__ + ")")
+          except json.JSONDecodeError:
+              sys.exit("FAIL: invalid JSON response.")
+          finally:
+              connection.close()
+          PY
