@@ -26,7 +26,7 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
       const h=heads[n];h.replaceChildren();
       if(live){
         const row=entry.rows[n];if(!row){h.textContent='No additional headline returned';continue}
-        const a=document.createElement('a');a.textContent=row.title;a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:inherit;text-decoration:underline;text-underline-offset:3px';h.append(a);
+        const a=document.createElement('a');a.textContent=row.title;a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:inherit;text-decoration:none';h.append(a);
         const source=document.createElement('small');source.textContent=' · '+row.source+(row.published?' · '+row.published.slice(0,10):'');source.style.cssText='display:block;font-size:12px;font-weight:400;color:#b3bac8;margin-top:7px';h.append(source);
       }else h.textContent=topics[i].samples[n];
     }
