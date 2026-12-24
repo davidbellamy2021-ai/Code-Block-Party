@@ -1,0 +1,28 @@
+name: Deploy Sweetdew Shift Watch
+on:
+  push:
+    branches: [feature/currents-smoke-test]
+    paths:
+      - '.github/workflows/sweetdew-deploy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sweetdew-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test before deployment
+        run: node --test news-worker/worker.test.mjs
+      - name: Deploy existing Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node news-worker/deploy.mjs
