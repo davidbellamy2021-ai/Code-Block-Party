@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test Preview/news/providers/gdelt.test.mjs
+      - run: node --test Preview/news/providers/gdelt.test.mjs Preview/news/news-service.test.mjs
       - run: node Preview/news/providers/gdelt.live.mjs
