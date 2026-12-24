@@ -28,7 +28,7 @@ const meta={main_module:'worker.mjs',compatibility_date:settings.compatibility_d
 const form=new FormData();
 form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}),'metadata.json');
 form.append('worker.mjs',new Blob([await readFile(new URL('./worker.mjs',import.meta.url))],{type:'application/javascript+module'}),'worker.mjs');
-await api(',{method:'PUT',body:form});
+await api('',{method:'PUT',body:form});
 console.log('Worker code uploaded successfully; existing named bindings preserved.');
 const result=await api('/schedules');
 const schedules=Array.isArray(result)?result:result?.schedules;
