@@ -1,0 +1,41 @@
+name: Check Sweetdew public cache
+on:
+  push:
+    branches: [feature/currents-smoke-test]
+    paths: ['.github/workflows/sweetdew-public-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check cache and Preview delivery
+        run: |
+          node --input-type=module <<'JS'
+          const categories=['ai','jobs','emerging','economy'];
+          let pass=true;
+          for(const category of categories){
+            try{
+              const res=await fetch('https://sweet-dew-4c08.codeblockparty.workers.dev/shift-watch?category='+category,{headers:{Origin:'https://www.codeblockparty.com'},signal:AbortSignal.timeout(12000)});
+              const body=await res.json(),rows=body.articles||[],age=Date.now()-Date.parse(body.retrievedAt),cors=res.headers.get('access-control-allow-origin')==='https://www.codeblockparty.com';
+              const valid=rows.filter(x=>{try{const u=new URL(x.url);return !!x.title&&!!x.publisher&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password}catch{return false}}).length;
+              console.log(category,JSON.stringify({http:res.status,status:body.status,records:rows.length,valid,source:body.source,ageMinutes:Number.isFinite(age)?Math.round(age/60000):null,cors}));
+              if(res.status!==200||!cors||body.source!=='Currents API'||!rows.length||valid!==rows.length||!Number.isFinite(age)||age<0||age>45*60000)pass=false;
+            }catch(e){console.log(category,'request failed',e.name);pass=false}
+          }
+          try{
+            const html=await fetch('https://www.codeblockparty.com/Preview/?v=currents1',{signal:AbortSignal.timeout(12000)});
+            const source=await html.text();
+            const moduleURL='https://www.codeblockparty.com/Preview/news/currents-preview.mjs?v=currents1';
+            const js=await fetch(moduleURL,{signal:AbortSignal.timeout(12000)});
+            const code=await js.text();
+            const adapter=await fetch('https://www.codeblockparty.com/Preview/news/currents-client.mjs',{signal:AbortSignal.timeout(12000)});
+            const adapterCode=await adapter.text();
+            const wired=html.ok&&source.includes('currents-preview.mjs?v=currents1')&&js.ok&&code.includes('sweet-dew-4c08.codeblockparty.workers.dev')&&adapter.ok&&adapterCode.includes('loadCurrents');
+            console.log('Preview files',JSON.stringify({html:html.status,controller:js.status,adapter:adapter.status,wired}));
+            if(!wired)pass=false;
+          }catch(e){console.log('Preview request failed',e.name);pass=false}
+          if(!pass)process.exitCode=1;
+          JS
