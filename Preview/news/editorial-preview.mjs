@@ -1,0 +1,5 @@
+const root=document.querySelector('#shift-watch');
+const topics=[['Artificial intelligence','Where technology is creating tomorrow’s opportunities','The next generation of technical careers','Understanding the opportunities ahead'],['Jobs & workforce','How the world of work is changing','Skills for an evolving workforce','New pathways to employment'],['Emerging technology','Beyond the next wave of innovation','Exploring emerging industries','Technology worth watching'],['Economic opportunities','Finding opportunity in a changing economy','Building your economic advantage','Where new skills meet demand']];
+let index=0;
+function render(){const [topic,lead,a,b]=topics[index];root.querySelector('.sw-topic').textContent=topic;root.querySelector('.sw-lead h3').textContent=lead;root.querySelector('.sw-a').textContent=a;root.querySelector('.sw-b').textContent=b;root.querySelectorAll('.sw-tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));}
+root.querySelectorAll('.sw-tabs button').forEach((el,i)=>el.addEventListener('click',()=>{index=i;render()}));render();
