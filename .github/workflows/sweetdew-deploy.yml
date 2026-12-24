@@ -20,9 +20,12 @@ jobs:
         with:
           node-version: '22'
       - name: Test before deployment
-        run: node --test news-worker/worker.test.mjs
+        run: |
+          node --check news-worker/deploy.mjs
+          node --test news-worker/worker.test.mjs
       - name: Deploy existing Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
         run: node news-worker/deploy.mjs
