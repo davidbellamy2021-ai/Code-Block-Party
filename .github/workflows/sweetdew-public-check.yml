@@ -27,14 +27,14 @@ jobs:
             }catch(e){console.log(category,'request failed',e.name);pass=false}
           }
           try{
-            const html=await fetch('https://www.codeblockparty.com/Preview/?v=currents1',{signal:AbortSignal.timeout(12000)});
+            const html=await fetch('https://www.codeblockparty.com/Preview/?v=currents2',{signal:AbortSignal.timeout(12000)});
             const source=await html.text();
-            const moduleURL='https://www.codeblockparty.com/Preview/news/currents-preview.mjs?v=currents1';
+            const moduleURL='https://www.codeblockparty.com/Preview/news/currents-preview.mjs?v=currents2';
             const js=await fetch(moduleURL,{signal:AbortSignal.timeout(12000)});
             const code=await js.text();
             const adapter=await fetch('https://www.codeblockparty.com/Preview/news/currents-client.mjs',{signal:AbortSignal.timeout(12000)});
             const adapterCode=await adapter.text();
-            const wired=html.ok&&source.includes('currents-preview.mjs?v=currents1')&&js.ok&&code.includes('sweet-dew-4c08.codeblockparty.workers.dev')&&adapter.ok&&adapterCode.includes('loadCurrents');
+            const wired=html.ok&&source.includes('currents-preview.mjs?v=currents2')&&js.ok&&code.includes('sweet-dew-4c08.codeblockparty.workers.dev')&&adapter.ok&&adapterCode.includes('loadCurrents')&&code.includes('color:inherit;text-decoration:none')&&source.includes('a:focus-visible');
             console.log('Preview files',JSON.stringify({html:html.status,controller:js.status,adapter:adapter.status,wired}));
             if(!wired)pass=false;
           }catch(e){console.log('Preview request failed',e.name);pass=false}
