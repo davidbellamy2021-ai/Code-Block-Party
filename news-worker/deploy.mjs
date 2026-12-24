@@ -11,12 +11,25 @@ async function api(path,options={}) {
   if(!response.ok||!data.success) throw new Error('Cloudflare HTTP '+response.status+' error codes '+(data.errors||[]).map(e=>e.code).join(','));
   return data.result;
 }
-const meta={main_module:'worker.mjs',compatibility_date:'2026-12-24',bindings_inherit:'strict',bindings:['CURRENTS_API_KEY','SHIFT_WATCH_CACHE'].map(name=>({type:'inherit',name,version_id:'latest'})),observability:{enabled:true}};
+const settings=await api('/settings');
+const existing=settings?.bindings;
+if(!Array.isArray(existing))throw new Error('Could not verify existing bindings; deployment stopped.');
+console.log('Existing binding count '+existing.length+'; expected key present '+existing.some(b=>b.name==='CURRENTS_API_KEY'&&b.type==='secret_text')+'; expected KV present '+existing.some(b=>b.name==='SHIFT_WATCH_CACHE'&&b.type==='kv_namespace'));
+const kv=existing.find(b=>b.name==='SHIFT_WATCH_CACHE'&&b.type==='kv_namespace');
+if(!kv||!kv.namespace_id)throw new Error('Expected cache namespace not available; deployment stopped.');
+if(existing.some(b=>!['CURRENTS_API_KEY','SHIFT_WATCH_CACHE'].includes(b.name)))throw new Error('Unexpected additional bindings; deployment stopped.');
+const key=existing.find(b=>b.name==='CURRENTS_API_KEY'&&b.type==='secret_text');
+const bindings=[{name:'SHIFT_WATCH_CACHE',type:'kv_namespace',namespace_id:kv.namespace_id}];
+if(!key){
+  if(!process.env.CURRENTS_API_KEY)throw new Error('Provider secret missing; deployment stopped.');
+  bindings.push({name:'CURRENTS_API_KEY',type:'secret_text',text:process.env.CURRENTS_API_KEY});
+}
+const meta={main_module:'worker.mjs',compatibility_date:settings.compatibility_date||'2026-12-24',bindings,keep_bindings:['secret_text'],observability:{enabled:true}};
 const form=new FormData();
 form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}),'metadata.json');
 form.append('worker.mjs',new Blob([await readFile(new URL('./worker.mjs',import.meta.url))],{type:'application/javascript+module'}),'worker.mjs');
-await api('?bindings_inherit=strict',{method:'PUT',body:form});
-console.log('Worker code uploaded successfully; existing named bindings inherited.');
+await api(',{method:'PUT',body:form});
+console.log('Worker code uploaded successfully; existing named bindings preserved.');
 const result=await api('/schedules');
 const schedules=Array.isArray(result)?result:result?.schedules;
 if(!Array.isArray(schedules)) throw new Error('Could not verify existing schedules; inspect dashboard');
