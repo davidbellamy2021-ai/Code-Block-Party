@@ -4,6 +4,7 @@ on:
     branches: [feature/currents-smoke-test]
     paths:
       - '.github/workflows/sweetdew-deploy.yml'
+      - 'news-worker/deploy.mjs'
   workflow_dispatch:
 permissions:
   contents: read
