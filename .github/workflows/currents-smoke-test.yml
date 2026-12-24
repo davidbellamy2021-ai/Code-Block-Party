@@ -12,18 +12,22 @@ jobs:
     env:
       CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
     steps:
-      - name: Fetch five recent English headlines (one request)
+      - name: Test AI keyword search (one request)
         shell: bash
         run: |
           python3 - <<'PY'
           import os, json, http.client, sys
-          from urllib.parse import urlsplit
+          from urllib.parse import urlsplit, urlencode
+          from datetime import datetime, timedelta, timezone
           key = os.environ.get("CURRENTS_API_KEY", "")
           if not key:
               sys.exit("FAIL: repository secret CURRENTS_API_KEY is missing or inaccessible.")
           connection = http.client.HTTPSConnection("api.currentsapi.services", 443, timeout=20)
           try:
-              connection.request("GET", "/v1/latest-news?language=en&page_size=5", headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
+              end = datetime.now(timezone.utc)
+              start = end - timedelta(days=3)
+              params = urlencode({"query": '"artificial intelligence" OR "AI agents"', "language":"en","page_size":10,"start_date":start.isoformat(timespec="seconds").replace("+00:00","Z"),"end_date":end.isoformat(timespec="seconds").replace("+00:00","Z")})
+              connection.request("GET", "/v1/search?" + params, headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
               res = connection.getresponse()
               print("HTTP", res.status)
               if res.status != 200:
