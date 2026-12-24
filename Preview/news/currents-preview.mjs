@@ -14,14 +14,14 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const controls=document.createElement('div');controls.style.cssText='display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0';
   const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Load live headlines';
-  const credit=document.createElement('a');credit.href='https://currentsapi.services/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Data: Currents API';credit.style.color='#2dd4bf';
-  controls.append(refresh,credit);root.querySelector('.sw-grid').before(controls);
+  const credit=document.createElement('a');credit.href='https://currentsapi.services/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Data provided by Currents API';credit.style.cssText='display:block;font-size:12px;color:#acb7c9;margin-top:6px;text-underline-offset:3px';
+  controls.append(refresh);root.querySelector('.sw-grid').before(controls);status.after(credit);
   let i=0,enabled=false,busy=false,requestId=0;const entries=new Map();
   function render(message=''){
     let entry=entries.get(i);if(entry&&now()-entry.at>maxAge){entries.delete(i);entry=null}
     const live=enabled&&entry?.rows?.length>0,stale=live&&(entry.status==='stale'||now()-entry.at>30*60000);
     topic.textContent=topics[i].label;tabs.forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)));
-    label.textContent=live?(stale?'Cached headlines · refresh pending':'Currents API · linked headlines'):'Editorial preview · sample content';
+    label.textContent=live?(stale?'Cached headlines · refresh pending':'Live linked headlines'):'Editorial preview · sample content';
     for(let n=0;n<heads.length;n++){
       const h=heads[n];h.replaceChildren();
       if(live){
