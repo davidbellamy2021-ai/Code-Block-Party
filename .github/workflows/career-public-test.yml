@@ -1,0 +1,20 @@
+name: Verify public Career Hub
+on:
+  push:
+    branches: [feature/himalayas-career-adapter]
+    paths: ['.github/workflows/career-public-test.yml','career-worker/public-preview.test.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - run: node career-worker/public-preview.test.cjs
