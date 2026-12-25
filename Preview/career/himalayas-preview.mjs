@@ -16,7 +16,7 @@ function card(job){
  const href=safeHimalayasLink(job.applyUrl),source=safeHimalayasLink(job.sourceUrl);
  if(!href||!source||typeof job.title!=='string'||!job.title.trim())return null;
  const el=make('article','card career-job');
- el.append(make('div','eyebrow','REMOTE • HIMALAYAS'),make('h3','',job.title),make('p','muted',job.company||'Company not provided'),make('div','salary',formatSalary(job.salary)));
+ el.append(make('div','eyebrow','REMOTE'),make('h3','',job.title),make('p','muted',job.company||'Company not provided'),make('div','salary',formatSalary(job.salary)));
  const loc=Array.isArray(job.locations)?job.locations.includes('United States')?'US-inclusive remote':job.locations.slice(0,3).join(', '):'Location not specified';
  el.append(make('p','muted',loc+' · verify state eligibility'));
  const row=make('div','row');
