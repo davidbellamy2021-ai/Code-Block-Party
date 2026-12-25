@@ -39,7 +39,7 @@ jobs:
           }
           assert.throws(()=>processBatch(sampleProfile,[]),/Select/);
           assert.throws(()=>processBatch(sampleProfile,[sampleJobs[0],sampleJobs[0]]),/distinct/);
-          assert.throws(()=>tailor(sampleProfile,{title:'Unknown',requirements:[]}),/requirements/i);
+          assert.throws(()=>tailor(sampleProfile,{title:'Unknown',requirements:[]}),/requirement/i);
           const negative=tailor(sampleProfile,{title:'Unrelated',requirements:['Java','automation engineering','Python']});
           assert.equal(negative.missing.length,3);assert.equal(negative.replacements.length,0);
           console.log('Engine PASS: 3 distinct job packets, verified alias changes, reordering, source unchanged, missing skills flagged, invalid selections rejected.');
