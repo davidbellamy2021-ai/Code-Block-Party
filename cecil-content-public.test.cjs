@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 (async()=>{const base='https://www.codeblockparty.com/Preview/';let ready=false;
- for(let i=0;i<20;i++){const r=await fetch(base+'?v=one-collection-'+Date.now(),{signal:AbortSignal.timeout(10000)}),h=await r.text();if(r.ok&&h.includes('six-figure-collection.mjs?v=1')&&!h.includes('id="collection"')){ready=true;break}await new Promise(r=>setTimeout(r,10000))}
+ for(let i=0;i<20;i++){const r=await fetch(base+'?v=one-collection-'+Date.now(),{signal:AbortSignal.timeout(10000)}),h=await r.text();if(r.ok&&h.includes('six-figure-collection.mjs?v=1')&&!h.includes('id="collection"')){const m=await fetch(base+'career/six-figure-collection.mjs?v=verify-'+Date.now(),{signal:AbortSignal.timeout(10000)});if(m.ok&&(await m.text()).includes('excludedFromSelection')){ready=true;break}}await new Promise(r=>setTimeout(r,10000))}
  assert.ok(ready,'Live Preview not updated');
  const browser=await chromium.launch({headless:true});
  for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
@@ -9,10 +9,10 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await p.waitForSelector('#career-results .career-job',{timeout:25000});await p.waitForSelector('#shift-watch .sw-grid h3 a',{timeout:25000});
  assert.equal(await p.locator('#career-heading').innerText(),'The Six-Figure Collection');
  assert.equal(await p.locator('#collection').count(),0);assert.equal(await p.locator('#career-six').getAttribute('aria-pressed'),'true');
- const six=await p.locator('#career-count').innerText();assert.match(six,/\d+ matching six-figure jobs/);assert.equal(await p.locator('#career-results .career-job').count(),6);assert.equal(await p.locator('#career-results .career-job .eyebrow').first().innerText(),'REMOTE');
+ assert.equal(await p.locator('#career-results').getByText('AI Researcher / Engineer',{exact:true}).count(),0);assert.equal(await p.locator('#career-results').getByText(/overnight.*diagnostic radiologist/i).count(),0);const six=await p.locator('#career-count').innerText();assert.match(six,/\d+ matching six-figure jobs/);assert.equal(await p.locator('#career-results .career-job').count(),6);assert.equal(await p.locator('#career-results .career-job .eyebrow').first().innerText(),'REMOTE');
  const source=await p.locator('#career-results .career-apply').first().getAttribute('href');assert.match(source,/^https:\/\/himalayas\.app\/.*utm_source=api/);
  await p.locator('#career-all').click();const all=await p.locator('#career-count').innerText();assert.match(all,/\d+ matching jobs/);assert.equal(await p.locator('#career-results .career-job').count(),6);
- await p.locator('#career-search').fill('director');await p.locator('#career-refresh').click();await p.waitForFunction(()=>document.querySelector('#career-status').textContent.includes('U.S.-inclusive job selection'));assert.equal(await p.locator('#career-search').inputValue(),'director');
+ await p.locator('#career-search').fill('director');await p.locator('#career-refresh').click();await p.waitForFunction(()=>document.querySelector('#career-status').textContent.includes('U.S.-inclusive job selection'));assert.equal(await p.locator('#career-search').inputValue(),'director');await p.locator('#career-search').fill('AI Researcher / Engineer');assert.equal(await p.locator('#career-results .career-job').count(),0);await p.locator('#career-search').fill('diagnostic radiologist');assert.equal(await p.locator('#career-results').getByText(/overnight.*diagnostic radiologist/i).count(),0);
  assert.equal(await p.locator('#shift-watch .sw-grid h3 a').count(),3);assert.equal(await p.locator('#shift-watch').getByRole('button',{name:/load live headlines|refresh headlines/i}).count(),0);
  assert.ok(!(await p.locator('.sw-lead').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('gateway'));
  const news=p.locator('#shift-watch .sw-grid h3 a').first();
