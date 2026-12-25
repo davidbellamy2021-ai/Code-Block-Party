@@ -23,4 +23,6 @@ jobs:
         if: always()
         with:
           name: cecil-compact-mobile
-          path: cecil-compact-mobile.png
+          path: |
+            cecil-compact-mobile.png
+            cecil-fixed-scroll.mp4
