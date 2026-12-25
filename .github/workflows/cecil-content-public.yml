@@ -1,0 +1,19 @@
+name: Verify consolidated public Preview
+on:
+  push:
+    branches: [feature/cecil-content-consolidation]
+    paths: ['.github/workflows/cecil-content-public.yml','cecil-content-public.test.cjs']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - run: node cecil-content-public.test.cjs
