@@ -1,0 +1,37 @@
+name: Verify Wild Bush live refresh
+on:
+  push:
+    branches: [feature/himalayas-career-adapter]
+    paths: ['.github/workflows/wild-bush-live-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check real data
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='https://wild-bush-6de5.codeblockparty.workers.dev/career-hub';
+          for(const view of ['recent','six-figure']){
+            const res=await fetch(base+'?view='+view,{headers:{Origin:'https://www.codeblockparty.com'},signal:AbortSignal.timeout(15000)});
+            const body=await res.json();
+            console.log(view, res.status, body.status, 'timestamp',body.retrievedAt,'jobs',body.jobs?.length);
+            assert.equal(res.status,200);assert.equal(res.headers.get('Access-Control-Allow-Origin'),'https://www.codeblockparty.com');
+            assert.equal(body.status,'fresh');assert.equal(body.source,'Himalayas');assert.ok(body.jobs.length>0);
+            assert.equal(new Set(body.jobs.map(j=>j.id)).size,body.jobs.length);
+            for(const j of body.jobs){
+              assert.ok(j.title&&j.company&&j.expiresAt>Date.now()/1000);
+              assert.equal(j.usEligibility,'country_included');assert.equal(j.stateEligibility,'unverified');
+              assert.equal(new URL(j.applyUrl).hostname,'himalayas.app');assert.equal(new URL(j.applyUrl).protocol,'https:');
+              if(view==='six-figure')assert.ok(j.salary.currency==='USD'&&j.salary.period==='annual'&&j.salary.min>=100000&&j.sixFigureAnnualUSD);
+            }
+            console.log('First sample:',body.jobs[0].title,body.jobs[0].company,JSON.stringify(body.jobs[0].salary),body.jobs[0].applyUrl);
+          }
+          JS
