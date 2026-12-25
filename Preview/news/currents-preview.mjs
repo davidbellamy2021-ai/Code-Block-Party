@@ -30,7 +30,7 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
         const source=document.createElement('small');source.textContent=' · '+row.source+(row.published?' · '+row.published.slice(0,10):'');source.style.cssText='display:block;font-size:12px;font-weight:400;color:#b3bac8;margin-top:7px';h.append(source);
       }else h.textContent=busy?(n===0?'Loading headlines…':''):(n===0?'Live news temporarily unavailable.':'');
     }
-    leadNote.textContent=live?'Publisher links · CBP gateway artwork, not a news photograph':'Gateway artwork, not a news photograph';
+    leadNote.textContent=live?'Read the original publisher stories':'';
     const context=live?'Retrieved '+new Date(entry.at).toLocaleString()+'. Linked publisher headlines, not independently verified reporting.':(busy?'Getting the latest saved headlines…':'Please check back after the next scheduled refresh.');
     status.textContent=(message?message+' ':'')+context;
   }
