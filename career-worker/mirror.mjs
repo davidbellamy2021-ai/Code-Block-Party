@@ -4,7 +4,7 @@ const KEY='career:himalayas:v1', TTL=6*60*60, FRESH=2*60*60*1000;
 const ALLOWED=new Set(['https://codeblockparty.com','https://www.codeblockparty.com']);
 export const SEARCHES=Object.freeze([{sort:'recent',page:1},{sort:'recent',page:2},{sort:'salaryDesc',page:1},{sort:'salaryDesc',page:2}]);
 export async function refreshCareer(env,now=Date.now(),fetchImpl=fetch) {
-  if(!env.SHIFT_WATCH_CACHE) throw new Error('Missing cache binding');
+  if(!env.CAREER_CACHE) throw new Error('Missing cache binding');
   const seen=new Set(), records=[], rejected={}, totals={};
   for (const params of SEARCHES) {
     const raw=await fetchHimalayasSearch({country:'US',...params},{fetchImpl,signal:AbortSignal.timeout(12000)});
@@ -14,7 +14,7 @@ export async function refreshCareer(env,now=Date.now(),fetchImpl=fetch) {
     for(const j of normalized.jobs) if(j.usEligibility==='country_included') records.push(j);
   }
   // Commit one complete replacement only after all bounded pages have succeeded.
-  await env.SHIFT_WATCH_CACHE.put(KEY,JSON.stringify({at:now,jobs:records,totals}),{expirationTtl:TTL});
+  await env.CAREER_CACHE.put(KEY,JSON.stringify({at:now,jobs:records,totals}),{expirationTtl:TTL});
   return {count:records.length,sixFigureCount:records.filter(j=>j.sixFigureAnnualUSD).length,rejected};
 }
 function reply(data,status,origin){
@@ -30,7 +30,7 @@ export async function serveCareer(request,env,now=Date.now()){
  if(!['recent','six-figure'].includes(view))return reply({error:'invalid view'},400,origin);
  const unavailable={source:'Himalayas',status:'unavailable',jobs:[]};
  try{
-  const data=await env.SHIFT_WATCH_CACHE.get(KEY,{type:'json'});
+  const data=await env.CAREER_CACHE.get(KEY,{type:'json'});
   if(!data||!Number.isFinite(data.at)||data.at>now||now-data.at>TTL*1000||!Array.isArray(data.jobs))return reply(unavailable,503,origin);
   let jobs=data.jobs.filter(j=>j.expiresAt>now/1000&&j.usEligibility==='country_included');
   if(view==='six-figure')jobs=jobs.filter(j=>j.sixFigureAnnualUSD).sort((a,b)=>b.salary.min-a.salary.min);
@@ -44,5 +44,5 @@ export async function dueCareer(env,scheduledTime=Date.now()){
   // On the existing half-hour alarm: refresh at the top of every hour;
   // first half-hour alarm can bootstrap missing or old cache without an extra cron.
   if(new Date(scheduledTime).getUTCMinutes()===0)return true;
-  try{const data=await env.SHIFT_WATCH_CACHE.get(KEY,{type:'json'});return !data||!Number.isFinite(data.at)||scheduledTime-data.at>=60*60*1000;}catch{return false}
+  try{const data=await env.CAREER_CACHE.get(KEY,{type:'json'});return !data||!Number.isFinite(data.at)||scheduledTime-data.at>=60*60*1000;}catch{return false}
 }
