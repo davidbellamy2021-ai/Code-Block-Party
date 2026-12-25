@@ -15,7 +15,7 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
   // Keep the public news UI automatic; only the Worker scheduler calls Currents.
   const credit=document.createElement('a');credit.href='https://currentsapi.services/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Data provided by Currents API';credit.style.cssText='display:block;font-size:12px;color:#acb7c9;margin-top:6px;text-underline-offset:3px';
   status.after(credit);
-  const openedStyle=document.createElement('style');openedStyle.textContent='#shift-watch .sw-grid h3 a:visited,#shift-watch .sw-grid h3 a[data-opened=true]{color:#b7a2f3!important}';root.append(openedStyle);
+  const openedStyle=document.createElement('style');openedStyle.textContent='#shift-watch .sw-grid h3 a{color:#b7a2f3!important}#shift-watch .sw-grid h3 a:visited,#shift-watch .sw-grid h3 a[data-opened=true]{color:#a3a0b3!important}';root.append(openedStyle);
   let i=0,busy=false,requestId=0;const entries=new Map(),openedLinks=new Set();
   function render(message=''){
     let entry=entries.get(i);if(entry&&now()-entry.at>maxAge){entries.delete(i);entry=null}
