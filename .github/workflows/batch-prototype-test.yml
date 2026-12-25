@@ -1,0 +1,92 @@
+name: Verify BATCH preparation prototype
+on:
+  push:
+    branches: [feature/batch-processing-prototype]
+    paths: ['Preview/batch-staging/**','.github/workflows/batch-prototype-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {sampleProfile,sampleJobs,processBatch,tailor} from './Preview/batch-staging/engine.mjs';
+          const original=JSON.stringify(sampleProfile);
+          const r=processBatch(sampleProfile,sampleJobs);
+          assert.equal(r.length,3);
+          assert.equal(JSON.stringify(sampleProfile),original);
+          assert(r[0].tailoredText.includes('bug reporting'));
+          assert(r[0].replacements.some(c=>c.term==='bug reporting'));
+          assert(r[1].tailoredText.includes('RESTful API testing'));
+          assert(r[1].profile.roles[0].bullets[0].text.includes('SQL'));
+          assert(r[0].profile.roles[0].bullets[0].text.includes('manual testing'));
+          assert.notEqual(r[0].tailoredText,r[1].tailoredText);
+          assert.deepEqual(r[2].missing,['Selenium','Python']);
+          assert(!r[2].tailoredText.includes('Selenium'));
+          assert(!r[2].tailoredText.includes('Python'));
+          for(const x of r){
+            assert.equal(x.profile.roles[0].title,sampleProfile.roles[0].title);
+            assert.equal(x.profile.roles[0].dates,sampleProfile.roles[0].dates);
+            assert.equal(x.profile.roles[0].bullets.length,sampleProfile.roles[0].bullets.length);
+            assert.equal(x.profile.skills.length,sampleProfile.skills.length);
+          }
+          assert.throws(()=>processBatch(sampleProfile,[]),/Select/);
+          assert.throws(()=>processBatch(sampleProfile,[sampleJobs[0],sampleJobs[0]]),/distinct/);
+          assert.throws(()=>tailor(sampleProfile,{title:'Unknown',requirements:[]}),/requirements/i);
+          const negative=tailor(sampleProfile,{title:'Unrelated',requirements:['Java','automation engineering','Python']});
+          assert.equal(negative.missing.length,3);assert.equal(negative.replacements.length,0);
+          console.log('Engine PASS: 3 distinct job packets, verified alias changes, reordering, source unchanged, missing skills flagged, invalid selections rejected.');
+          JS
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/batch-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+            const page=await browser.newPage({viewport,acceptDownloads:true});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            const requests=[];page.on('request',r=>requests.push(r.url()));
+            await page.goto('http://127.0.0.1:8765/Preview/batch-staging/',{waitUntil:'networkidle'});
+            assert.equal(await page.locator('#jobs .job').count(),3);
+            await page.getByRole('button',{name:'Run BATCH'}).click();
+            assert.equal(await page.locator('.result').count(),3);
+            assert((await page.locator('#status').innerText()).includes('Prepared 3'));
+            const auto=page.locator('[data-result-id=automation]');
+            assert((await auto.innerText()).includes('NOT EVIDENCED: Selenium'));
+            assert(!(await auto.getByRole('textbox',{name:'Tailored résumé Automation Engineer'}).inputValue()).includes('Selenium'));
+            const manual=page.locator('[data-result-id=manual]');
+            const download=manual.getByRole('button',{name:'Download reviewed text'});
+            assert(await download.isDisabled());
+            await manual.getByRole('checkbox',{name:'Reviewed Manual QA Analyst'}).check();
+            assert(await download.isEnabled());
+            const edited=manual.getByRole('textbox',{name:'Tailored résumé Manual QA Analyst'});
+            const value=await edited.inputValue();
+            await edited.fill(value+'\nReviewed sample.');
+            assert(await download.isDisabled());
+            await manual.getByRole('checkbox',{name:'Reviewed Manual QA Analyst'}).check();
+            const dl=page.waitForEvent('download');await download.click();assert((await dl).suggestedFilename().endsWith('.txt'));
+            await page.getByRole('checkbox',{name:'Select Automation Engineer'}).uncheck();
+            await page.getByRole('button',{name:'Run BATCH'}).click();
+            assert.equal(await page.locator('.result').count(),2);
+            await page.getByRole('checkbox',{name:'Select Manual QA Analyst'}).uncheck();
+            await page.getByRole('checkbox',{name:'Select Systems Analyst'}).uncheck();
+            await page.getByRole('button',{name:'Run BATCH'}).click();
+            assert((await page.locator('#status').innerText()).includes('Select at least one'));
+            assert.equal(await page.locator('.result').count(),0);
+            assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+            assert.deepEqual(errors,[]);assert(requests.every(x=>x.startsWith('http://127.0.0.1:8765')));
+            console.log(viewport.width+'px browser PASS: selection, output, gaps, review gating, download, edit invalidation, empty selection, no overflow or external requests');
+            await page.close();
+          }
+          await browser.close();
+          JS
