@@ -34,6 +34,8 @@ async function loadView(endpoint,view,fetchImpl){
 }
 // Editorial exclusions of founder-identified outliers. Keep source and original Apply link for every remaining record.
 function excludedFromSelection(job){
+ // CBP editorial ceiling: never clip or alter source compensation. Retain unknown/nonannual figures only in all-jobs view.
+ const pay=job.salary;if(pay?.currency==='USD'&&pay?.period==='annual'&&((typeof pay.min==='number'&&pay.min>400000)||(typeof pay.max==='number'&&pay.max>400000)))return true;
  const title=String(job.title||'').toLowerCase(),company=String(job.company||'').toLowerCase();
  return job.sourceUrl==='https://himalayas.app/companies/clera/jobs/ai-researcher-engineer-1287934448'||
    (company==='clera'&&title.includes('ai researcher')&&title.includes('engineer'))||
@@ -52,7 +54,7 @@ export function initCareer({endpoint,fetchImpl=fetch}={}){
   if(!filtered.length)results.append(make('p','muted','No matching jobs in this selection.'));
   prev.disabled=page<=0;next.disabled=page>=total-1;
   six.setAttribute('aria-pressed',String(view==='six-figure'));all.setAttribute('aria-pressed',String(view==='recent'));
-  root.querySelector('#career-count').textContent=filtered.length+' matching '+(view==='six-figure'?'six-figure jobs':'jobs')+' · Page '+(page+1)+' of '+total;
+  root.querySelector('#career-count').textContent=filtered.length+' matching '+(view==='six-figure'?'six-figure jobs ($100K–$400K)':'jobs')+' · Page '+(page+1)+' of '+total;
   if(snapshot)status.textContent=(snapshot.status==='stale'?'Delayed update · ':'')+'U.S.-inclusive job selection · Updated '+new Date(snapshot.retrievedAt).toLocaleString()+'. Confirm state eligibility and compensation details on the source listing.';
  }
  function choose(v){view=v;page=0;render()}
