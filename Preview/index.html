@@ -54,7 +54,7 @@ body{background:#050611}
 .fixed-stage .headline-accent{background:none;color:#c18aff;-webkit-text-fill-color:#c18aff}
 .fixed-stage p{font-size:clamp(12px,1.5vw,17px);line-height:1.3;color:#ddd5ed;margin:0}
 header,main,footer{position:relative;z-index:2}
-header{position:sticky;top:0;z-index:20;width:100%;max-width:none;margin:0 auto;border:0;border-bottom:1px solid #6054a1;border-radius:0;background:linear-gradient(110deg,#111b2e,#101021 55%,#1a1029);box-shadow:0 3px 15px #7c3aed25,0 7px 14px #050611b8,inset 0 -1px 0 #c4b5fd22;backdrop-filter:blur(10px)}
+header{position:sticky;top:0;z-index:20;width:100%;max-width:none;margin:0 auto;border:0;border-bottom:1px solid #6054a1;border-radius:0;background:linear-gradient(90deg,#101827 0%,#101525 66%,#1a1830 87%,#28213f 100%);box-shadow:0 3px 15px #7c3aed1a,0 7px 14px #050611b8,inset 0 -1px 0 #c4b5fd22;backdrop-filter:blur(10px)}
 @media(max-width:700px){header{width:100%;padding:10px 13px 6px;gap:8px;border-radius:0}header nav{justify-content:space-between;gap:12px}header nav a{font-size:13.5px;white-space:nowrap}header code{font-size:14px}}
 html{scroll-padding-top:120px}
 .unified-hero{background:transparent;overflow:visible;isolation:auto}
@@ -63,7 +63,9 @@ html{scroll-padding-top:120px}
 .unified-hero .hero-content .row{justify-content:center;flex-wrap:wrap}
 .unified-hero #shift-watch.sw-carousel{margin:8px 0 18px;background:linear-gradient(135deg,#07172fea,#20103ced);backdrop-filter:blur(3px)}
 .feature-grid,.benefits,.cards,.execution,.premium{position:relative}
-.feature-grid .feature{background:linear-gradient(145deg,#0d1421f5,#160d28ed)}
+.feature-grid .feature{border:1px solid transparent;background:radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--accent) 13%,transparent) 0%,transparent 50%) padding-box,linear-gradient(145deg,#101725,#100f20) padding-box,linear-gradient(135deg,color-mix(in srgb,var(--accent) 50%,#353c51) 0%,#34384c 30%,#29263c 66%,color-mix(in srgb,var(--accent) 70%,#30334c) 100%) border-box;box-shadow:0 8px 16px #050611b8,inset 0 1px 0 #fff0}
+.feature-grid .feature::after{content:"";position:absolute;right:9px;bottom:0;width:46%;height:1px;background:linear-gradient(90deg,transparent,var(--accent));box-shadow:0 0 8px color-mix(in srgb,var(--accent) 65%,transparent);pointer-events:none}
+.unified-hero #shift-watch.sw-carousel{box-shadow:0 8px 18px #050611aa,0 3px 10px #7c3aed2a,inset 0 1px 0 #c4b5fd14;border-color:#615880;background:radial-gradient(ellipse at 100% 100%,#7c3aed18,transparent 48%),linear-gradient(135deg,#0a1428f2,#181127ed)}
 main>h2,main>.row.between,main>p{background:#050611e8;border-radius:8px}
 @media(max-width:700px){
 .fixed-stage .fixed-mission{top:106px;width:calc(100% - 52px);padding:8px 0}
