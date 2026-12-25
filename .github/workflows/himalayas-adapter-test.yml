@@ -1,0 +1,21 @@
+name: Himalayas career adapter tests
+on:
+  push:
+    branches: [feature/himalayas-career-adapter]
+    paths: ['career-worker/**','.github/workflows/himalayas-adapter-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deterministic adapter unit tests
+        run: node --test career-worker/himalayas.test.mjs
+      - name: Bounded live API smoke test, no key
+        run: node career-worker/himalayas-smoke.mjs
