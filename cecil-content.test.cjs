@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+ const p=await browser.newPage({viewport});let errors=[],requests=0,fail=false;p.on('pageerror',e=>errors.push(e.message));
+ const jobs=Array.from({length:8},(_,i)=>({id:'fixture-'+i,title:'Role '+i,company:'Fixture employer',sourceUrl:'https://himalayas.app/companies/fixture/jobs/role-'+i,applyUrl:'https://himalayas.app/companies/fixture/jobs/role-'+i+'?utm_source=api',locations:['United States'],categories:['Technology'],salary:{min:i<4?120000+i*1000:60000,max:i<4?150000:80000,currency:'USD',period:'annual'},sixFigureAnnualUSD:i<4}));
+ await p.route('https://wild-bush-6de5.codeblockparty.workers.dev/**',route=>{requests++;return route.fulfill({status:fail?503:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:JSON.stringify({source:'Himalayas',status:'fresh',retrievedAt:new Date().toISOString(),jobs})})});
+ await p.route('https://sweet-dew-4c08.codeblockparty.workers.dev/**',route=>route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:JSON.stringify({source:'Currents API',status:'fresh',retrievedAt:new Date().toISOString(),articles:[0,1,2].map(i=>({title:'Fixture story '+i,url:'https://example.com/story-'+i,publisher:'example.com',published:new Date().toISOString()}))})}));
+ await p.goto('http://localhost:8123/Preview/');await p.waitForSelector('#career-results .career-job');await p.waitForSelector('#shift-watch .sw-grid h3 a');
+ assert.equal(await p.locator('#career-heading').innerText(),'The Six-Figure Collection');assert.equal(await p.locator('#collection').count(),0);
+ assert.equal(await p.locator('#career-results .career-job').count(),4);assert.equal(await p.locator('#career-six').getAttribute('aria-pressed'),'true');assert.equal(requests,1);
+ assert.equal(await p.locator('#career-results .career-apply').first().getAttribute('href'),jobs[3].applyUrl);assert.match(await p.locator('#career-count').innerText(),/4 matching six-figure jobs/);
+ await p.locator('#career-all').click();assert.equal(await p.locator('#career-results .career-job').count(),6);assert.equal(requests,1);await p.locator('#career-next').click();assert.equal(await p.locator('#career-results .career-job').count(),2);
+ await p.locator('#career-search').fill('Role 7');assert.equal(await p.locator('#career-results .career-job').count(),1);assert.match(await p.locator('#career-results').innerText(),/Role 7/);
+ await p.locator('#career-six').click();assert.equal(await p.locator('#career-results .career-job').count(),0);await p.locator('#career-search').fill('');assert.equal(await p.locator('#career-results .career-job').count(),4);
+ assert.match(await p.locator('#shift-watch h2').innerText(),/Shift Watch/);assert.equal(await p.locator('#shift-watch .sw-grid h3 a').count(),3);assert.ok(!(await p.locator('.sw-lead').evaluate(e=>getComputedStyle(e).backgroundImage)).includes('gateway'));
+ const news=p.locator('#shift-watch .sw-grid h3 a').first();assert.equal(await news.evaluate(e=>getComputedStyle(e).color),'rgb(183, 162, 243)');await news.evaluate(a=>a.addEventListener('click',e=>e.preventDefault(),{once:true}));await news.click();assert.equal(await news.evaluate(e=>getComputedStyle(e).color),'rgb(163, 160, 179)');
+ fail=true;await p.locator('#career-refresh').click();await p.waitForFunction(()=>document.querySelector('#career-status').textContent.includes('temporarily unavailable'));assert.equal(await p.locator('#career-results .career-job').count(),0);assert.deepEqual(errors,[]);
+ console.log('PASS',viewport.width,'single collection, default six figures, all remote toggle, pagination, search, links, 1 cache read on initial view, no duplicate gateway, live default news, visited styling, failure handling');await p.close();
+ }await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
