@@ -16,7 +16,7 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
   const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Load live headlines';
   const credit=document.createElement('a');credit.href='https://currentsapi.services/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Data provided by Currents API';credit.style.cssText='display:block;font-size:12px;color:#acb7c9;margin-top:6px;text-underline-offset:3px';
   controls.append(refresh);root.querySelector('.sw-grid').before(controls);status.after(credit);
-  let i=0,enabled=false,busy=false,requestId=0;const entries=new Map();
+  let i=0,enabled=false,busy=false,requestId=0;const entries=new Map(),openedLinks=new Set();
   function render(message=''){
     let entry=entries.get(i);if(entry&&now()-entry.at>maxAge){entries.delete(i);entry=null}
     const live=enabled&&entry?.rows?.length>0,stale=live&&(entry.status==='stale'||now()-entry.at>30*60000);
@@ -26,7 +26,7 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
       const h=heads[n];h.replaceChildren();
       if(live){
         const row=entry.rows[n];if(!row){h.textContent='No additional headline returned';continue}
-        const a=document.createElement('a');a.textContent=row.title;a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:inherit;text-decoration:none';h.append(a);
+        const a=document.createElement('a');a.textContent=row.title;a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:inherit;text-decoration:none';if(openedLinks.has(row.url))a.setAttribute('data-opened','true');a.addEventListener('click',()=>{openedLinks.add(row.url);a.setAttribute('data-opened','true')});h.append(a);
         const source=document.createElement('small');source.textContent=' · '+row.source+(row.published?' · '+row.published.slice(0,10):'');source.style.cssText='display:block;font-size:12px;font-weight:400;color:#b3bac8;margin-top:7px';h.append(source);
       }else h.textContent=topics[i].samples[n];
     }
