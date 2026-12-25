@@ -1,0 +1,26 @@
+name: Verify Career Hub preview
+on:
+  push:
+    branches: [feature/himalayas-career-adapter]
+    paths:
+      - '.github/workflows/career-preview-test.yml'
+      - 'career-worker/preview-render.test.cjs'
+      - 'Preview/index.html'
+      - 'Preview/career/**'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - name: Test browser rendering with isolated fixture
+        run: |
+          python3 -m http.server 8123 >/tmp/career-http.log 2>&1 &
+          node career-worker/preview-render.test.cjs
