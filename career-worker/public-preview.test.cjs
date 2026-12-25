@@ -1,0 +1,29 @@
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+(async()=>{
+ const base='https://www.codeblockparty.com/Preview/';
+ let ready=false;
+ for(let i=0;i<18;i++){
+ const r=await fetch(base+'?v=jobs-launch-'+Date.now(),{signal:AbortSignal.timeout(10000)});
+ const h=await r.text();if(r.ok&&h.includes('wild-bush-6de5.codeblockparty.workers.dev/career-hub')){ready=true;break}
+ await new Promise(r=>setTimeout(r,10000));
+ }
+ assert.ok(ready,'Preview deployment has not propagated yet');
+ const browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+ const errs=[];page.on('pageerror',e=>errs.push(e.message));
+ await page.goto(base+'?v=jobs-launch-'+Date.now(),{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('#career-results .career-job',{timeout:25000});
+ await page.waitForSelector('#collection .career-job');
+ const count=await page.locator('#career-count').innerText(),six=await page.locator('#six-status').innerText();
+ assert.equal(await page.locator('#career-results .career-job').count(),6);
+ assert.equal(await page.locator('#collection .career-job').count(),3);
+ const first=await page.locator('#career-results .career-apply').first().getAttribute('href');
+ assert.equal(new URL(first).hostname,'himalayas.app');assert.match(first,/utm_source=api/);
+ assert.match(await page.locator('#career-status').innerText(),/US-inclusive cached sample/);
+ await page.locator('#shift-watch').getByRole('button',{name:'Load live headlines'}).click();
+ await page.waitForSelector('#shift-watch .sw-grid h3 a',{timeout:25000});
+ assert.equal(await page.locator('#shift-watch .sw-grid h3 a').count(),3);
+ assert.deepEqual(errs,[]);
+ console.log('PUBLIC MOBILE PASS:',count,';',six,'; 3 live Currents headline links; first Apply:',first);
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
