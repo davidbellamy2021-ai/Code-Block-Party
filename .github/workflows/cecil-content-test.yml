@@ -1,0 +1,21 @@
+name: Consolidated CECIL browser test
+on:
+  push:
+    branches: [feature/cecil-content-consolidation]
+    paths: ['.github/workflows/cecil-content-test.yml','cecil-content.test.cjs','Preview/**']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - run: |
+          python3 -m http.server 8123 >/tmp/cecil-http.log 2>&1 &
+          node cecil-content.test.cjs
