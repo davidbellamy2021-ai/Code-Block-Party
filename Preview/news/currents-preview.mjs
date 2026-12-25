@@ -12,28 +12,27 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
   const tabs=[...root.querySelectorAll('.sw-tabs button')],heads=[root.querySelector('.sw-lead h3'),root.querySelector('.sw-a'),root.querySelector('.sw-b')];
   const topic=root.querySelector('.sw-topic'),label=root.querySelector('.row.between .muted'),leadNote=root.querySelector('.sw-lead .muted'),status=root.querySelector(':scope > p:last-child');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const controls=document.createElement('div');controls.style.cssText='display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0';
-  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Load live headlines';
+  // Keep the public news UI automatic; only the Worker scheduler calls Currents.
   const credit=document.createElement('a');credit.href='https://currentsapi.services/';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Data provided by Currents API';credit.style.cssText='display:block;font-size:12px;color:#acb7c9;margin-top:6px;text-underline-offset:3px';
-  controls.append(refresh);root.querySelector('.sw-grid').before(controls);status.after(credit);
-  let i=0,enabled=false,busy=false,requestId=0;const entries=new Map(),openedLinks=new Set();
+  status.after(credit);
+  const openedStyle=document.createElement('style');openedStyle.textContent='#shift-watch .sw-grid h3 a:visited,#shift-watch .sw-grid h3 a[data-opened=true]{color:#b7a2f3!important}';root.append(openedStyle);
+  let i=0,busy=false,requestId=0;const entries=new Map(),openedLinks=new Set();
   function render(message=''){
     let entry=entries.get(i);if(entry&&now()-entry.at>maxAge){entries.delete(i);entry=null}
-    const live=enabled&&entry?.rows?.length>0,stale=live&&(entry.status==='stale'||now()-entry.at>30*60000);
+    const live=entry?.rows?.length>0,stale=live&&(entry.status==='stale'||now()-entry.at>30*60000);
     topic.textContent=topics[i].label;tabs.forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)));
-    label.textContent=live?(stale?'Cached headlines · refresh pending':'Live linked headlines'):'Editorial preview · sample content';
+    label.textContent=live?(stale?'Cached headlines · refresh pending':'Live linked headlines'):(busy?'Loading live headlines':'Headlines temporarily unavailable');
     for(let n=0;n<heads.length;n++){
       const h=heads[n];h.replaceChildren();
       if(live){
         const row=entry.rows[n];if(!row){h.textContent='No additional headline returned';continue}
         const a=document.createElement('a');a.textContent=row.title;a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='color:inherit;text-decoration:none';if(openedLinks.has(row.url))a.setAttribute('data-opened','true');a.addEventListener('click',()=>{openedLinks.add(row.url);a.setAttribute('data-opened','true')});h.append(a);
         const source=document.createElement('small');source.textContent=' · '+row.source+(row.published?' · '+row.published.slice(0,10):'');source.style.cssText='display:block;font-size:12px;font-weight:400;color:#b3bac8;margin-top:7px';h.append(source);
-      }else h.textContent=topics[i].samples[n];
+      }else h.textContent=busy?(n===0?'Loading headlines…':''):(n===0?'Live news temporarily unavailable.':'');
     }
-    leadNote.textContent=live?'Publisher links · CBP gateway artwork, not a news photograph':'Illustrative editorial headline';
-    const context=live?'Retrieved '+new Date(entry.at).toLocaleString()+'. Linked publisher headlines, not independently verified reporting.':'Sample headlines only. Gateway art is illustrative; no news photograph.';
+    leadNote.textContent=live?'Publisher links · CBP gateway artwork, not a news photograph':'Gateway artwork, not a news photograph';
+    const context=live?'Retrieved '+new Date(entry.at).toLocaleString()+'. Linked publisher headlines, not independently verified reporting.':(busy?'Getting the latest saved headlines…':'Please check back after the next scheduled refresh.');
     status.textContent=(message?message+' ':'')+context;
-    refresh.textContent=enabled?'Refresh headlines':'Load live headlines';refresh.disabled=busy;
   }
   async function run(){
     const n=i,ticket=++requestId;busy=true;render('Checking saved headlines…');
@@ -50,8 +49,10 @@ export function start(root, {loader=loadCurrents, now=Date.now}={}){
       if(ticket===requestId){busy=false;render(message)}
     }
   }
-  tabs.forEach((el,n)=>el.addEventListener('click',()=>{i=n;render();if(enabled)run()}));
-  refresh.addEventListener('click',()=>{enabled=true;run()});
-  render();
+  tabs.forEach((el,n)=>el.addEventListener('click',()=>{i=n;run()}));
+  run();
+  // Read the saved category again while the visitor remains on the page. No provider calls are made here.
+  setInterval(()=>{if(!document.hidden&&!busy)run()},30*60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy){const e=entries.get(i);if(!e||now()-e.at>=30*60000)run();}});
 }
 if(typeof document!=='undefined'){const root=document.querySelector('#shift-watch');if(root)start(root)}
