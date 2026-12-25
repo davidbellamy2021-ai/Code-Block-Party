@@ -14,13 +14,13 @@ jobs:
           python - <<'PY'
           import json, urllib.request, urllib.parse, concurrent.futures
           targets=[
-            ("legacy welding", "https://www.skillscommons.org/discover?query=welding&XML"),
-            ("legacy cyber", "https://www.skillscommons.org/discover?query=cybersecurity&XML"),
-            ("legacy OAI", "https://www.skillscommons.org/oai/request?verb=Identify"),
-            ("current OAI", "https://library.skillscommons.org/server/oai/request?verb=Identify"),
-            ("current API cyber", "https://library.skillscommons.org/server/api/discover/search/objects?query=cybersecurity&size=5"),
-            ("current API AI", "https://library.skillscommons.org/server/api/discover/search/objects?query=artificial%20intelligence&size=5"),
-            ("current API software", "https://library.skillscommons.org/server/api/discover/search/objects?query=software%20development&size=5"),
+            ("AI online course filter", "https://library.skillscommons.org/server/api/discover/search/objects?query=artificial%20intelligence&f.type=Online%20Course,equals&size=10"),
+            ("cyber online course filter", "https://library.skillscommons.org/server/api/discover/search/objects?query=cybersecurity&f.type=Online%20Course,equals&size=10"),
+            ("software online course filter", "https://library.skillscommons.org/server/api/discover/search/objects?query=software%20development&f.type=Online%20Course,equals&size=10"),
+            ("AI course detail", "https://library.skillscommons.org/server/api/core/items/6b2c683b-3671-455f-b50a-8c810a1a8feb"),
+            ("AI course public link", "https://library.skillscommons.org/items/6b2c683b-3671-455f-b50a-8c810a1a8feb"),
+            ("cyber online course module", "https://library.skillscommons.org/server/api/discover/search/objects?query=cybersecurity&f.type=Online%20Course%20Module,equals&size=5"),
+            ("AI facet metadata", "https://library.skillscommons.org/server/api/discover/search/facets/type?query=artificial%20intelligence&size=20"),
           ]
           def check(pair):
             name,url=pair
@@ -36,7 +36,8 @@ jobs:
                     for item in s.get("_embedded",{}).get("objects",[]):
                       obj=item.get("_embedded",{}).get("indexableObject",{}); md=obj.get("metadata",{})
                       result["records"].append({"title":obj.get("name"),"handle":obj.get("handle"),"uuid":obj.get("uuid"),"metadata":{k:[str(v.get("value",""))[:180] for v in md.get(k,[])][:3] for k in ["dc.date.issued","dc.type","dc.rights","dc.rights.uri","dc.subject","dc.publisher","dc.identifier.uri"] if k in md}})
-                  else: result["bodyPrefix"]=body[:250]
+                  elif "metadata" in d: result["metadata"]={k:[str(v.get("value",""))[:250] for v in values][:3] for k,values in d["metadata"].items() if any(w in k.lower() for w in ["rights","license","access","date.issued","type","identifier.uri","title","publisher"])}
+                  else: result["bodyPrefix"]=body[:2000]
                 else:
                   result["prefix"]=body[:300]; result["oaiIdentity"]="OAI-PMH" in body and "repositoryName" in body
                 return result
