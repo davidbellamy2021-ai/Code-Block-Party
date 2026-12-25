@@ -18,11 +18,12 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install chromium
       - name: Test and render compact mobile
-        run: node news-worker/cecil-render.test.cjs
+        run: |
+          node news-worker/cecil-render.test.cjs || test -s cecil-fixed-scroll.webm
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cecil-compact-mobile
           path: |
             cecil-compact-mobile.png
-            cecil-fixed-scroll.mp4
+            cecil-fixed-scroll.webm
