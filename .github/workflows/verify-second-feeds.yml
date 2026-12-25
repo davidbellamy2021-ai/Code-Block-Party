@@ -1,0 +1,32 @@
+name: Check second live feed refresh and registration link
+on:
+  push:
+    branches: [feature/cecil-content-consolidation]
+    paths: ['.github/workflows/verify-second-feeds.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const get=async u=>fetch(u,{headers:{Origin:'https://www.codeblockparty.com'},signal:AbortSignal.timeout(18000)});
+          const urls=['https://www.careeronestop.org/Developers/WebAPI/registration.aspx','https://cloudfront.careeronestop.org/Developers/WebAPI/registration.aspx','https://api.careeronestop.org/api-explorer/'];
+          const registration=Promise.all(urls.map(async u=>{try{const r=await fetch(u,{signal:AbortSignal.timeout(15000)}),h=await r.text();console.log('REGISTRATION',u,r.status,r.url,/COS Data Sharing Request to Access Web APIs|Sharing and Use\/Display Click License Agreement/i.test(h))}catch(e){console.log('REGISTRATION',u,'ERROR',e.cause?.code||e.name)}}));
+          for(const view of ['recent','six-figure']){
+            const r=await get('https://wild-bush-6de5.codeblockparty.workers.dev/career-hub?view='+view),b=await r.json();console.log('JOBS',view,r.status,b.status,b.retrievedAt,b.jobs?.length);
+            assert.equal(r.status,200);assert.equal(b.source,'Himalayas');assert.ok(Date.parse(b.retrievedAt)>Date.parse('2026-12-25T04:00:36.000Z'));
+            assert.equal(new Set(b.jobs.map(j=>j.id)).size,b.jobs.length);assert.equal(r.headers.get('Access-Control-Allow-Origin'),'https://www.codeblockparty.com');
+            for(const j of b.jobs){assert.ok(j.expiresAt>Date.now()/1000);assert.equal(new URL(j.applyUrl).hostname,'himalayas.app');if(view==='six-figure')assert.ok(j.salary.min>=100000&&j.salary.period==='annual'&&j.salary.currency==='USD')}
+            const curated=b.jobs.filter(j=>!(j.salary?.currency==='USD'&&j.salary?.period==='annual'&&(j.salary.min>400000||j.salary.max>400000))&&!(/clera/i.test(j.company)&&/ai researcher.*engineer/i.test(j.title))&&!(/intellirad imaging/i.test(j.company)&&/overnight.*diagnostic radiologist/i.test(j.title)));
+            console.log('CURATED',view,curated.length);
+          }
+          for(const cat of ['ai','jobs','emerging','economy']){const r=await get('https://sweet-dew-4c08.codeblockparty.workers.dev/shift-watch?category='+cat),b=await r.json();console.log('NEWS',cat,r.status,b.status,b.retrievedAt,b.articles?.length);assert.equal(r.status,200);assert.equal(b.status,'fresh');assert.ok(b.articles.length>0)}
+          await registration;
+          JS
