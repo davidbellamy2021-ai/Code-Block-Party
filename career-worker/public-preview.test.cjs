@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  let ready=false;
  for(let i=0;i<18;i++){
  const r=await fetch(base+'?v=jobs-launch-'+Date.now(),{signal:AbortSignal.timeout(10000)});
- const h=await r.text();if(r.ok&&h.indexOf('<section id="career-hub"')<h.indexOf('<section id="shift-watch"')&&h.includes('wild-bush-6de5.codeblockparty.workers.dev/career-hub')&&h.includes('id="career-search-row"')&&h.includes('id="career-refresh" class="career-apply"')&&h.includes('class="career-toolbar"')){const mod=await fetch(base+'news/currents-preview.mjs?v=verify-'+Date.now(),{signal:AbortSignal.timeout(10000)});if((await mod.text()).includes('openedStyle')&&mod.ok){ready=true;break}}
+ const h=await r.text();if(r.ok&&h.indexOf('<section id="career-hub"')<h.indexOf('<section id="shift-watch"')&&h.includes('wild-bush-6de5.codeblockparty.workers.dev/career-hub')&&h.includes('id="career-search-row"')&&h.includes('id="career-refresh" class="career-apply"')&&h.includes('class="career-toolbar"')&&h.includes('.hero #campaign h1{margin-left:-12px}')){const mod=await fetch(base+'news/currents-preview.mjs?v=verify-'+Date.now(),{signal:AbortSignal.timeout(10000)});if((await mod.text()).includes('openedStyle')&&mod.ok){ready=true;break}}
  await new Promise(r=>setTimeout(r,10000));
  }
  assert.ok(ready,'Preview deployment has not propagated yet');
@@ -26,5 +26,5 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  assert.equal(await page.locator('#shift-watch .sw-grid h3 a').count(),3);
  assert.deepEqual(errs,[]);
  console.log('PUBLIC MOBILE PASS:',count,';',six,'; 3 live Currents headline links; first Apply:',first);
- await browser.close();
+ const mobileMargin=await page.locator('#campaign h1').evaluate(e=>getComputedStyle(e).marginLeft);assert.equal(mobileMargin,'0px');const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(base+'?v=desktop-hero-'+Date.now(),{waitUntil:'domcontentloaded'});assert.equal(await desktop.locator('#campaign h1').evaluate(e=>getComputedStyle(e).marginLeft),'-12px');console.log('Desktop headline nudged left; mobile position unchanged');await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
