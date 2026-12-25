@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  let ready=false;
  for(let i=0;i<18;i++){
  const r=await fetch(base+'?v=jobs-launch-'+Date.now(),{signal:AbortSignal.timeout(10000)});
- const h=await r.text();if(r.ok&&h.includes('wild-bush-6de5.codeblockparty.workers.dev/career-hub')&&h.includes('id="career-search-row"')&&h.includes('id="career-refresh" class="career-apply"')&&h.includes('class="career-toolbar"')){ready=true;break}
+ const h=await r.text();if(r.ok&&h.indexOf('<section id="career-hub"')<h.indexOf('<section id="shift-watch"')&&h.includes('wild-bush-6de5.codeblockparty.workers.dev/career-hub')&&h.includes('id="career-search-row"')&&h.includes('id="career-refresh" class="career-apply"')&&h.includes('class="career-toolbar"')){const mod=await fetch(base+'news/currents-preview.mjs?v=verify-'+Date.now(),{signal:AbortSignal.timeout(10000)});if((await mod.text()).includes('openedStyle')&&mod.ok){ready=true;break}}
  await new Promise(r=>setTimeout(r,10000));
  }
  assert.ok(ready,'Preview deployment has not propagated yet');
@@ -20,8 +20,9 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  const first=await page.locator('#career-results .career-apply').first().getAttribute('href');
  assert.equal(new URL(first).hostname,'himalayas.app');assert.match(first,/utm_source=api/);
  assert.match(await page.locator('#career-status').innerText(),/U.S.-inclusive job selection/);
- await page.locator('#shift-watch').getByRole('button',{name:'Load live headlines'}).click();
  await page.waitForSelector('#shift-watch .sw-grid h3 a',{timeout:25000});
+ assert.equal(await page.locator('#shift-watch').getByRole('button',{name:/load live headlines|refresh headlines/i}).count(),0);
+ const newslink=page.locator('#shift-watch .sw-grid h3 a').nth(1);const href=await newslink.getAttribute('href');assert.match(href,/^https?:/);await newslink.evaluate(a=>a.addEventListener('click',e=>e.preventDefault(),{once:true}));await newslink.click();assert.equal(await newslink.getAttribute('data-opened'),'true');assert.equal(await newslink.evaluate(a=>getComputedStyle(a).color),'rgb(183, 162, 243)');assert.equal(await newslink.getAttribute('href'),href);
  assert.equal(await page.locator('#shift-watch .sw-grid h3 a').count(),3);
  assert.deepEqual(errs,[]);
  console.log('PUBLIC MOBILE PASS:',count,';',six,'; 3 live Currents headline links; first Apply:',first);
