@@ -3,7 +3,7 @@ import {refreshCareer,serveCareer,dueCareer} from './mirror.mjs';
 const NOW=Date.UTC(2026,11,25,3,0,0), ORIGIN='https://www.codeblockparty.com';
 const url='https://himalayas.app/companies/synthetic/jobs/';
 function row(id,extra={}){return {guid:url+id,applicationLink:url+id+'?utm_source=api',title:'Example '+id,companyName:'Synthetic employer',pubDate:NOW/1000-200,expiryDate:NOW/1000+86400,locationRestrictions:['United States'],minSalary:100000,maxSalary:120000,currency:'USD',salaryPeriod:'annual',...extra}}
-function kv(){const map=new Map();return{map,SHIFT_WATCH_CACHE:{async put(k,v){map.set(k,JSON.parse(v))},async get(k){return map.get(k)}}}}
+function kv(){const map=new Map();return{map,CAREER_CACHE:{async put(k,v){map.set(k,JSON.parse(v))},async get(k){return map.get(k)}}}}
 function mock(rows){return async()=>Response.json({jobs:rows,totalCount:100})}
 function request(view='recent',origin=ORIGIN,method='GET'){return new Request('https://worker.example/career-hub?view='+view,{method,headers:{Origin:origin}})}
 test('successful refresh replaces snapshot and dedupes across four bounded requests',async()=>{
