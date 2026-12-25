@@ -1,0 +1,32 @@
+name: Deploy Wild Bush Career Hub
+on:
+  push:
+    branches: [feature/himalayas-career-adapter]
+    paths:
+      - '.github/workflows/wild-bush-deploy.yml'
+      - 'career-worker/deploy.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wild-bush-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and bundle
+        run: |
+          node --check career-worker/deploy.mjs
+          node --test career-worker/himalayas.test.mjs career-worker/mirror.test.mjs
+          npm exec --yes --package=esbuild@0.25.12 -- esbuild career-worker/worker.mjs --bundle --format=esm --platform=browser --outfile=career-worker/dist/worker.mjs
+      - name: Deploy jobs Worker
+        env:
+          CLOUDFLARE_API_TOKEN_WB: ${{ secrets.CLOUDFLARE_API_TOKEN_WB }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node career-worker/deploy.mjs
