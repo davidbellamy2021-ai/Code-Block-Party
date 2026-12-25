@@ -32,6 +32,13 @@ async function loadView(endpoint,view,fetchImpl){
  if(data.source!=='Himalayas'||!Array.isArray(data.jobs)||!['fresh','stale'].includes(data.status))throw new Error('Unexpected jobs response');
  return data;
 }
+// Editorial exclusions of founder-identified outliers. Keep source and original Apply link for every remaining record.
+function excludedFromSelection(job){
+ const title=String(job.title||'').toLowerCase(),company=String(job.company||'').toLowerCase();
+ return job.sourceUrl==='https://himalayas.app/companies/clera/jobs/ai-researcher-engineer-1287934448'||
+   (company==='clera'&&title.includes('ai researcher')&&title.includes('engineer'))||
+   (company.includes('intellirad imaging')&&title.includes('overnight')&&title.includes('diagnostic radiologist'));
+}
 export function initCareer({endpoint,fetchImpl=fetch}={}){
  const root=document.querySelector('#career-hub');if(!root)return;
  const results=root.querySelector('#career-results'),status=root.querySelector('#career-status'),search=root.querySelector('#career-search'),prev=root.querySelector('#career-prev'),next=root.querySelector('#career-next'),six=root.querySelector('#career-six'),all=root.querySelector('#career-all');
@@ -46,7 +53,7 @@ export function initCareer({endpoint,fetchImpl=fetch}={}){
   prev.disabled=page<=0;next.disabled=page>=total-1;
   six.setAttribute('aria-pressed',String(view==='six-figure'));all.setAttribute('aria-pressed',String(view==='recent'));
   root.querySelector('#career-count').textContent=filtered.length+' matching '+(view==='six-figure'?'six-figure jobs':'jobs')+' · Page '+(page+1)+' of '+total;
-  if(snapshot)status.textContent=(snapshot.status==='stale'?'Delayed update · ':'')+'U.S.-inclusive job selection · Updated '+new Date(snapshot.retrievedAt).toLocaleString()+'. State eligibility must be checked.';
+  if(snapshot)status.textContent=(snapshot.status==='stale'?'Delayed update · ':'')+'U.S.-inclusive job selection · Updated '+new Date(snapshot.retrievedAt).toLocaleString()+'. Confirm state eligibility and compensation details on the source listing.';
  }
  function choose(v){view=v;page=0;render()}
  six.onclick=()=>choose('six-figure');all.onclick=()=>choose('recent');
@@ -56,7 +63,7 @@ export function initCareer({endpoint,fetchImpl=fetch}={}){
   if(!endpoint){status.textContent='Jobs feed is not configured yet.';return}
   try{
    const data=await loadView(endpoint,'recent',fetchImpl);if(ticket!==request)return;
-   const seen=new Set();jobs=data.jobs.filter(j=>{if(!j.id||seen.has(j.id))return false;seen.add(j.id);return true});snapshot=data;page=0;render();
+   const seen=new Set();jobs=data.jobs.filter(j=>{if(!j.id||seen.has(j.id)||excludedFromSelection(j))return false;seen.add(j.id);return true});snapshot=data;page=0;render();
   }catch{if(ticket!==request)return;jobs=[];snapshot=null;render();status.textContent='Live jobs temporarily unavailable; please try again later.'}
  }
  root.querySelector('#career-refresh').onclick=refresh;search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();refresh()}});refresh();
