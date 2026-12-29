@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Code Block Party | Analytics Check</title>
+<style>body{margin:0;background:#08080c;color:#f5f5fa;font:16px system-ui;display:grid;min-height:100vh;place-items:center}main{width:min(450px,calc(100% - 40px));box-sizing:border-box;background:#141421;border:1px solid #7c3aed;border-radius:20px;padding:28px;box-shadow:0 12px 60px #7c3aed22}code{font:700 20px Courier,monospace;color:#c4b5fd}h1{font-size:25px}p{line-height:1.6;color:#d8d8e7}button{background:#7c3aed;color:white;border:0;border-radius:10px;padding:14px 18px;font:600 16px system-ui;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}#status{min-height:3em;font-size:14px}</style></head>
+<body><main><code>{code block party;}</code><h1>PostHog connection check</h1><p>This is an isolated Preview check. Clicking below sends one labeled test event to the company's PostHog project. No automatic interaction capture, pageview, recording, personal profile, or form data.</p><button id="send">Send one test event</button><p id="status" role="status" aria-live="polite">No event sent yet.</p></main>
+<script>
+/* Isolated Preview: public, write-only project ingestion configuration; NOT a personal API credential. */
+const config={"project_token":"phc_npNytM2HgkP2pHGcAWSgesNsmSbrXChB5EcAcGzNqiNX","api_host":"https://us.i.posthog.com"};
+const testEvent="cbp_preview_analytics_test";
+const fixedProperties={environment:"preview",synthetic:true,test_run:"cbp-preview-20261229-01",utm_source:"cbp_test",utm_medium:"preview",utm_campaign:"posthog_setup",$geoip_disable:true};
+const btn=document.getElementById("send"), status=document.getElementById("status");
+let pressed=false;
+function filterEvent(event){
+  if(!event||event.event!==testEvent)return null;
+  const original=event.properties||{};
+  const safe={...fixedProperties,$process_person_profile:false};
+  for(const key of ["distinct_id","token","$insert_id","$lib","$lib_version"])if(typeof original[key]==="string")safe[key]=original[key];
+  return {...event,properties:safe};
+}
+function bootstrap(){
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  window.posthog.init(config.project_token,{
+    api_host:config.api_host,defaults:"2026-08-30",autocapture:false,capture_pageview:false,capture_pageleave:false,disable_session_recording:true,enable_heatmaps:false,capture_performance:false,capture_dead_clicks:false,disable_surveys:true,advanced_disable_feature_flags:true,person_profiles:"never",persistence:"memory",before_send:filterEvent,
+    loaded:function(ph){ph.capture(testEvent,fixedProperties,{send_instantly:true});status.textContent="Test event submitted. Zaza will check whether PostHog received it."}
+  });
+}
+btn.addEventListener("click",function(){
+  if(pressed)return;
+  pressed=true;btn.disabled=true;status.textContent="Submitting the test event…";
+  try{bootstrap()}catch{status.textContent="Could not initialize analytics. No verified event was received."}
+});
+</script></body></html>
