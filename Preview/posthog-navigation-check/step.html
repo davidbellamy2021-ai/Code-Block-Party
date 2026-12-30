@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Code Block Party | Analytics Check</title>
+<style>body{margin:0;background:#08080c;color:#f5f5fa;font:16px system-ui;display:grid;min-height:100vh;place-items:center}main{width:min(450px,calc(100% - 40px));box-sizing:border-box;background:#141421;border:1px solid #7c3aed;border-radius:20px;padding:28px;box-shadow:0 12px 60px #7c3aed22}code{font:700 20px Courier,monospace;color:#c4b5fd}h1{font-size:25px}p{line-height:1.6;color:#d8d8e7}button{background:#7c3aed;color:white;border:0;border-radius:10px;padding:14px 18px;font:600 16px system-ui;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}#status{min-height:3em;font-size:14px}</style></head>
+<body><main><code>{code block party;}</code><h1>PostHog cross-page campaign check</h1><p>This isolated synthetic test opens a new document at each step. Original campaign tags are kept in this tab's temporary session storage after the URL loses its tags. No real checkout, purchase or personal data.</p><button id="send">Start step</button><pre id="tags" style="white-space:pre-wrap;word-break:break-word"></pre><p id="status" role="status" aria-live="polite">No event sent yet.</p></main>
+<script>
+const config={"project_token":"phc_npNytM2HgkP2pHGcAWSgesNsmSbrXChB5EcAcGzNqiNX","api_host":"https://us.i.posthog.com"};
+const KEY="cbp_preview_navigation_20261229",RUN="cbp-navigation-20261229-01",CAMPAIGN="cbp_navigation_20261229";
+const STEPS={assessment:["landing_viewed","assessment_started","assessment_completed","book_viewed","checkout_clicked"],direct_book:["landing_viewed","book_viewed","checkout_clicked"]};
+const SOURCES=new Set(["cbp_test_x","cbp_test_reddit","cbp_test_quora","cbp_test_linkedin","cbp_test_facebook","cbp_test_youtube","cbp_test_tiktok","cbp_test_instagram"]);
+const FIELDS=["utm_source","utm_medium","utm_campaign","utm_content"];
+function parseEntry(search){
+ const p=new URLSearchParams(search),read=k=>p.getAll(k).length===1?p.get(k):null;
+ const tags=Object.fromEntries(FIELDS.map(k=>[k,read(k)])),route=read("route");
+ if(!Object.hasOwn(STEPS,route)||!SOURCES.has(tags.utm_source)||tags.utm_medium!=="preview"||tags.utm_campaign!==CAMPAIGN||tags.utm_content!==(route==="assessment"?"assessment_path":"direct_book_path"))return null;
+ return {route,tags};
+}
+function validateState(s,now){
+ return s&&typeof s.id==="string"&&/^[0-9a-f-]{36}$/.test(s.id)&&Object.hasOwn(STEPS,s.route)&&s.tags&&SOURCES.has(s.tags.utm_source)&&s.tags.utm_medium==="preview"&&s.tags.utm_campaign===CAMPAIGN&&s.tags.utm_content===(s.route==="assessment"?"assessment_path":"direct_book_path")&&Number.isInteger(s.step)&&s.step>=1&&s.step<=STEPS[s.route].length&&["ready","inflight","complete","failed"].includes(s.status)&&Number.isFinite(s.created)&&now>=s.created&&now-s.created<3600000;
+}
+function init({entry,search,stored,now,id}){
+ if(entry){if(stored)return {error:"An existing test journey prevents a duplicate start in this tab."};const input=parseEntry(search);if(!input)return {error:"Invalid or missing synthetic tags."};const s={...input,id,created:now,step:1,status:"ready"};return {state:s,newState:true}}
+ const p=new URLSearchParams(search);if(p.getAll("step").length!==1||[...p.keys()].some(k=>k!=="step")||!validateState(stored,now)||String(stored.step)!==p.get("step"))return {error:"Missing/expired journey or incorrect step. Nothing sent."};
+ if(stored.status!=="ready")return {error:"Step is not ready; duplicate or ambiguous submission blocked."};
+ return {state:stored,newState:false};
+}
+function buildEvent(s,entry){if(s.status!=="ready")throw Error("not ready");return {event:"cbp_preview_navigation_step",distinct_id:s.id,properties:{distinct_id:s.id,journey_id:s.id,environment:"preview",synthetic:true,test_run:RUN,route:s.route,sequence:s.step,step:STEPS[s.route][s.step-1],url_has_utm:entry,...s.tags,$process_person_profile:false,$geoip_disable:true}}}
+function acknowledge(s,ok){if(s.status!=="inflight")throw Error("not inflight");if(!ok)return {...s,status:"failed"};return s.step===STEPS[s.route].length?{...s,status:"complete"}:{...s,step:s.step+1,status:"ready"};}
+const entry=!location.pathname.endsWith("/step.html"),btn=document.getElementById("send"),status=document.getElementById("status"),tags=document.getElementById("tags");
+btn.disabled=true;let current=null;
+function save(s){sessionStorage.setItem(KEY,JSON.stringify(s))}
+try{
+ const text=sessionStorage.getItem(KEY),stored=text?JSON.parse(text):null;
+ const result=init({entry,search:location.search,stored,now:Date.now(),id:crypto.randomUUID()});
+ if(result.error)status.textContent=result.error;
+ else{current=result.state;if(result.newState)save(current);tags.textContent=JSON.stringify({route:current.route,step:STEPS[current.route][current.step-1],sequence:current.step,original_tags:current.tags,url_has_utm:entry},null,2);btn.textContent="Send step "+current.step+" and continue";btn.disabled=false;status.textContent="No event sent for this step."}
+}catch{status.textContent="Session storage unavailable; no event sent."}
+btn.addEventListener("click",async()=>{
+ if(!current||current.status!=="ready")return;btn.disabled=true;
+ const event=buildEvent(current,entry);
+ try{const latest=JSON.parse(sessionStorage.getItem(KEY));if(!latest||latest.id!==current.id||latest.step!==current.step||latest.status!=="ready"){status.textContent="Duplicate or stale page blocked.";return;}current={...current,status:"inflight"};save(current);}
+ catch{status.textContent="Could not lock step; no event sent.";return;}
+ try{const response=await fetch(config.api_host+"/i/v0/e",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:config.project_token,...event}),credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});current=acknowledge(current,response.ok);save(current);if(!response.ok){status.textContent="HTTP "+response.status+"; stopped. No automatic retry.";return;}if(current.status==="complete"){status.textContent="Final step HTTP "+response.status+". Journey complete; no actual purchase.";return;}status.textContent="Step acknowledged; opening next page without UTM parameters.";location.assign("step.html?step="+current.step);}
+ catch{current={...current,status:"failed"};try{save(current)}catch{}status.textContent="Receipt unverified. Stopped; do not retry.";}
+});
+</script></body></html>
