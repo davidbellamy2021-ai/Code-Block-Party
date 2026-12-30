@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Code Block Party | Analytics Check</title>
+<style>body{margin:0;background:#08080c;color:#f5f5fa;font:16px system-ui;display:grid;min-height:100vh;place-items:center}main{width:min(450px,calc(100% - 40px));box-sizing:border-box;background:#141421;border:1px solid #7c3aed;border-radius:20px;padding:28px;box-shadow:0 12px 60px #7c3aed22}code{font:700 20px Courier,monospace;color:#c4b5fd}h1{font-size:25px}p{line-height:1.6;color:#d8d8e7}button{background:#7c3aed;color:white;border:0;border-radius:10px;padding:14px 18px;font:600 16px system-ui;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}#status{min-height:3em;font-size:14px}</style></head>
+<body><main><code>{code block party;}</code><h1>PostHog UTM check</h1><p>This isolated Preview check reads synthetic campaign tags from the link and sends them only after you press the button. No personal data, pageviews or recordings.</p><button id="send">Send one UTM test event</button><pre id="tags" style="white-space:pre-wrap;word-break:break-word"></pre><p id="status" role="status" aria-live="polite">No event sent yet.</p></main>
+<script>
+const config={"project_token":"phc_npNytM2HgkP2pHGcAWSgesNsmSbrXChB5EcAcGzNqiNX","api_host":"https://us.i.posthog.com"};
+const allowedSources=new Set(["cbp_test_x","cbp_test_reddit","cbp_test_quora","cbp_test_facebook"]);
+const params=new URLSearchParams(location.search);
+const keys=["utm_source","utm_medium","utm_campaign","utm_content"];
+const read=(k)=>params.getAll(k).length===1?params.get(k):null;
+const source=read("utm_source"),medium=read("utm_medium"),campaign=read("utm_campaign"),content=read("utm_content");
+const approved=allowedSources.has(source)&&medium==="preview"&&campaign==="cbp_utm_test_20261229"&&content==="tagged_link";
+const btn=document.getElementById("send"),status=document.getElementById("status"),label=document.getElementById("tags");
+label.textContent=approved?keys.map(k=>k+"="+read(k)).join("\n"):"Invalid or missing synthetic test tags.";
+btn.disabled=!approved;
+let sent=false;
+btn.addEventListener("click",async()=>{
+  if(!approved||sent)return;
+  sent=true;btn.disabled=true;status.textContent="Sending the synthetic UTM event…";
+  try{
+    const id=crypto.randomUUID();
+    const payload={api_key:config.project_token,event:"cbp_preview_utm_test",distinct_id:id,properties:{distinct_id:id,environment:"preview",synthetic:true,test_run:"cbp-utm-20261229-01",utm_source:source,utm_medium:medium,utm_campaign:campaign,utm_content:content,$process_person_profile:false,$geoip_disable:true}};
+    const response=await fetch(config.api_host+"/i/v0/e",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+    if(!response.ok){status.textContent="PostHog returned HTTP "+response.status+". Not verified; do not retry automatically.";return;}
+    status.textContent="PostHog returned HTTP "+response.status+". Zaza will verify that the tagged event is stored.";
+  }catch{status.textContent="No readable HTTP receipt. Event delivery is unverified; do not retry automatically.";}
+});
+</script></body></html>
