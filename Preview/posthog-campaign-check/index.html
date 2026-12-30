@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Code Block Party | Analytics Check</title>
+<style>body{margin:0;background:#08080c;color:#f5f5fa;font:16px system-ui;display:grid;min-height:100vh;place-items:center}main{width:min(450px,calc(100% - 40px));box-sizing:border-box;background:#141421;border:1px solid #7c3aed;border-radius:20px;padding:28px;box-shadow:0 12px 60px #7c3aed22}code{font:700 20px Courier,monospace;color:#c4b5fd}h1{font-size:25px}p{line-height:1.6;color:#d8d8e7}button{background:#7c3aed;color:white;border:0;border-radius:10px;padding:14px 18px;font:600 16px system-ui;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:default}button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}#status{min-height:3em;font-size:14px}</style></head>
+<body><main><code>{code block party;}</code><h1>PostHog campaign pathway check</h1><p>This is a synthetic path simulation, not real visitor activity or a purchase. It verifies that campaign tags and a shared journey ID survive each explicit step. No data is sent until you press the button.</p><button id="send">Run one synthetic journey</button><pre id="tags" style="white-space:pre-wrap;word-break:break-word"></pre><pre id="receipts" style="white-space:pre-wrap;word-break:break-word"></pre><p id="status" role="status" aria-live="polite">No event sent yet.</p></main>
+<script>
+const config={"project_token":"phc_npNytM2HgkP2pHGcAWSgesNsmSbrXChB5EcAcGzNqiNX","api_host":"https://us.i.posthog.com"};
+const STEPS={assessment:["landing_viewed","assessment_started","assessment_completed","book_viewed","checkout_clicked"],direct_book:["landing_viewed","book_viewed","checkout_clicked"]};
+const SOURCES=new Set(["cbp_test_x","cbp_test_reddit","cbp_test_quora","cbp_test_facebook"]);
+const FIELDS=["utm_source","utm_medium","utm_campaign","utm_content"];
+function readRoute(search){
+ const p=new URLSearchParams(search),read=k=>p.getAll(k).length===1?p.get(k):null;
+ const tags=Object.fromEntries(FIELDS.map(k=>[k,read(k)]));
+ const route=read("route");
+ if(!Object.hasOwn(STEPS,route)||!SOURCES.has(tags.utm_source)||tags.utm_medium!=="preview"||tags.utm_campaign!=="cbp_campaign_paths_20261229"||tags.utm_content!==(route==="assessment"?"assessment_path":"direct_book_path"))return null;
+ return {route,tags};
+}
+function buildEvents(input,journey){
+ if(!input||!Object.hasOwn(STEPS,input.route))throw Error("invalid route");
+ return STEPS[input.route].map((step,i)=>({event:"cbp_preview_campaign_step",distinct_id:journey,properties:{distinct_id:journey,environment:"preview",synthetic:true,test_run:"cbp-campaign-paths-20261229-01",journey_id:journey,route:input.route,sequence:i+1,step,...input.tags,$process_person_profile:false,$geoip_disable:true}}));
+}
+async function runSequence(input,journey,send,onReceipt){
+ const events=buildEvents(input,journey);
+ for(let i=0;i<events.length;i++){
+  const result=await send(events[i]);
+  onReceipt(events[i].properties.step,result);
+  if(!result.ok)return {complete:false,sent:i,attempted:i+1};
+ }
+ return {complete:true,sent:events.length,attempted:events.length};
+}
+const input=readRoute(location.search),btn=document.getElementById("send"),status=document.getElementById("status"),tags=document.getElementById("tags"),receipt=document.getElementById("receipts");
+tags.textContent=input?JSON.stringify(input,null,2):"Invalid or missing synthetic campaign tags.";
+btn.disabled=!input;
+let started=false;
+btn.addEventListener("click",async()=>{
+ if(!input||started)return;
+ started=true;btn.disabled=true;
+ const journey=crypto.randomUUID();
+ status.textContent="Running synthetic "+input.route+" journey…";
+ const send=async event=>{
+  try{const response=await fetch(config.api_host+"/i/v0/e",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:config.project_token,...event}),credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});return {ok:response.ok,code:response.status};}
+  catch{return {ok:false,code:"unreadable"};}
+ };
+ const result=await runSequence(input,journey,send,(step,r)=>{receipt.textContent+=step+": HTTP "+r.code+"\n"});
+ status.textContent=result.complete?"All "+result.sent+" synthetic steps got HTTP receipts. Zaza will verify storage. No actual checkout or payment occurred.":"Stopped after "+result.sent+" acknowledged steps. Storage unverified; do not retry automatically.";
+});
+</script></body></html>
